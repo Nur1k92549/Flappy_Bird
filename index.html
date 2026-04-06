@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="kk">
+<head>
+<meta charset="UTF-8">
+<title>Flappy Bird</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: linear-gradient(to bottom, #70c5ce, #ffffff);
+}
+canvas {
+  display: block;
+  margin: auto;
+  border: 3px solid #333;
+  border-radius: 10px;
+}
+#restartBtn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 20px;
+  font-size: 18px;
+  display: none;
+}
+</style>
+</head>
+<body><canvas id="gameCanvas"></canvas> <button id="restartBtn">Қайта бастау</button>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const restartBtn = document.getElementById("restartBtn");
+
+canvas.width = 400;
+canvas.height = 600;
+
+let bird, pipes, frame, score, gameOver, highScore = 0;
+
+function resetGame() {
+  bird = {
+    x: 80,
+    y: 200,
+    radius: 15,
+    gravity: 0.4,
+    lift: -8,
+    velocity: 0
+  };
+  pipes = [];
+  frame = 0;
+  score = 0;
+  gameOver = false;
+  restartBtn.style.display = "none";
+}
+
+function drawBird() {
+  ctx.fillStyle = "yellow";
+  ctx.beginPath();
+  ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawPipes() {
+  ctx.fillStyle = "green";
+  pipes.forEach(pipe => {
+    ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+    ctx.fillRect(pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+  });
+}
+
+function drawScore() {
+  ctx.fillStyle = "black";
+  ctx.font = "24px Arial";
+  ctx.fillText("Score: " + score, 10, 30);
+
+  ctx.textAlign = "right";
+  ctx.fillText("High Score: " + highScore, canvas.width - 10, 30);
+  ctx.textAlign = "left";
+}
+
+function checkCollision(pipe) {
+  if (
+    bird.x + bird.radius > pipe.x &&
+    bird.x - bird.radius < pipe.x + pipe.width &&
+    (bird.y - bird.radius < pipe.top ||
+      bird.y + bird.radius > canvas.height - pipe.bottom)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function update() {
+  if (gameOver) return;
+
+  bird.velocity += bird.gravity;
+  bird.y += bird.velocity;
+
+  if (frame % 90 === 0) {
+    let top = Math.random() * 250 + 50;
+    let gap = 160;
+    pipes.push({
+      x: canvas.width,
+      width: 50,
+      top: top,
+      bottom: canvas.height - top - gap,
+      passed: false
+    });
+  }
+
+  pipes.forEach(pipe => {
+    pipe.x -= 2;
+
+    if (!pipe.passed && pipe.x + pipe.width < bird.x) {
+      score++;
+      pipe.passed = true;
+    }
+
+    if (checkCollision(pipe)) {
+      gameOver = true;
+      if (score > highScore) highScore = score;
+      restartBtn.style.display = "block";
+    }
+  });
+
+  if (bird.y > canvas.height || bird.y < 0) {
+    gameOver = true;
+    if (score > highScore) highScore = score;
+    restartBtn.style.display = "block";
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawBird();
+  drawPipes();
+  drawScore();
+
+  frame++;
+  requestAnimationFrame(update);
+}
+
+document.addEventListener("click", () => {
+  if (!gameOver) {
+    bird.velocity = bird.lift;
+  }
+});
+
+// Space батырмасы арқылы секіру
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !gameOver) {
+    bird.velocity = bird.lift;
+  }
+});
+
+restartBtn.addEventListener("click", () => {
+  resetGame();
+  update();
+});
+
+resetGame();
+update();
+</script></body>
+</html>
